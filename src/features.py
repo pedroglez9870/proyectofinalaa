@@ -15,12 +15,19 @@ import config
 
 
 def rsi(close: pd.Series, n: int = 14) -> pd.Series:
-    """Relative Strength Index (versión de Wilder con media exponencial)."""
+    """Relative Strength Index con suavizado de Wilder."""
     delta = close.diff()
     subida = delta.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
     bajada = (-delta.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+
     rs = subida / bajada.replace(0, np.nan)
-    return 100 - 100 / (1 + rs)
+    indicador = 100 - 100 / (1 + rs)
+
+    indicador = indicador.mask((bajada == 0) & (subida > 0), 100)
+    indicador = indicador.mask((subida == 0) & (bajada > 0), 0)
+    indicador = indicador.mask((subida == 0) & (bajada == 0), 50)
+
+    return indicador
 
 
 def construir_features(h: pd.DataFrame) -> pd.DataFrame:
